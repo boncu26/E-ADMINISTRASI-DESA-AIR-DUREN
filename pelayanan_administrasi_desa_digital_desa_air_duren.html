@@ -1,0 +1,1558 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pelayanan Administrasi Desa Digital — Pemerintah Desa Air Duren</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts: Inter & Times/Serif untuk Surat Resmi -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- QRCode.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        emerald: {
+                            800: '#065f46',
+                            900: '#064e3b',
+                            950: '#022c22',
+                        },
+                        gold: {
+                            500: '#d97706',
+                            600: '#b45309',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #f8fafc;
+            color: #1e293b;
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Kustomisasi Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Gaya Khusus Kertas Surat Resmi A4 */
+        .surat-paper {
+            font-family: "Times New Roman", Times, serif;
+            color: #000;
+            background: #fff;
+            width: 210mm;
+            min-height: 297mm;
+            margin: 0 auto;
+            padding: 15mm 20mm;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12);
+            position: relative;
+        }
+
+        @media (max-width: 768px) {
+            .surat-paper {
+                width: 100%;
+                min-height: auto;
+                padding: 16px;
+            }
+        }
+
+        /* Pengaturan Cetak Resmi (@media print) */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #print-area, #print-area * {
+                visibility: visible;
+            }
+            #print-area {
+                position: fixed;
+                left: 0;
+                top: 0;
+                width: 100%;
+                margin: 0;
+                padding: 0;
+                background: #fff !important;
+                box-shadow: none !important;
+            }
+            .surat-paper {
+                width: 100% !important;
+                min-height: auto !important;
+                padding: 12mm 18mm !important;
+                box-shadow: none !important;
+                margin: 0 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            @page {
+                size: A4 portrait;
+                margin: 0;
+            }
+        }
+
+        /* Transisi Tab & Modal */
+        .fade-in {
+            animation: fadeIn 0.25s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Container Utama -->
+    <div class="min-h-screen flex flex-col lg:flex-row">
+
+        <!-- Overlay Mobile Sidebar -->
+        <div id="sidebar-overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/50 z-30 hidden lg:hidden no-print"></div>
+
+        <!-- Sidebar Navigasi -->
+        <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-72 bg-emerald-900 text-white flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-300 shadow-xl no-print">
+            <!-- Brand Header -->
+            <div class="p-6 border-b border-emerald-800/80 flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-amber-500/20 border border-amber-400/50 flex items-center justify-center text-amber-400 shrink-0 shadow-inner">
+                    <i class="fa-solid fa-landmark text-xl"></i>
+                </div>
+                <div class="leading-tight">
+                    <h1 class="font-bold text-base tracking-tight text-white">DESA AIR DUREN</h1>
+                    <p class="text-[11px] text-emerald-200 font-medium">Pelayanan Administrasi Digital</p>
+                </div>
+            </div>
+
+            <!-- Info Wilayah -->
+            <div class="px-6 py-3 bg-emerald-950/50 border-b border-emerald-800/60 text-[11px] text-emerald-200/90 flex items-center gap-2">
+                <i class="fa-solid fa-location-dot text-amber-400"></i>
+                <span>Kec. Mendo Barat, Kab. Bangka</span>
+            </div>
+
+            <!-- Menu Navigasi -->
+            <nav class="flex-1 overflow-y-auto px-4 py-5 space-y-1.5" id="main-nav">
+                <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all bg-emerald-800 text-white shadow-sm border-l-4 border-amber-400">
+                    <i class="fa-solid fa-chart-pie w-5 text-center text-amber-400"></i>
+                    <span>Dasbor Ringkasan</span>
+                </button>
+                <button onclick="switchTab('pengajuan')" data-tab="pengajuan" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-emerald-100 hover:bg-emerald-800/60 hover:text-white border-l-4 border-transparent">
+                    <i class="fa-solid fa-file-circle-plus w-5 text-center"></i>
+                    <span>Pengajuan Surat Online</span>
+                </button>
+                <button onclick="switchTab('daftar')" data-tab="daftar" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-emerald-100 hover:bg-emerald-800/60 hover:text-white border-l-4 border-transparent justify-between">
+                    <div class="flex items-center gap-3">
+                        <i class="fa-solid fa-folder-open w-5 text-center"></i>
+                        <span>Persetujuan & Daftar</span>
+                    </div>
+                    <span id="badge-menunggu" class="bg-amber-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">0</span>
+                </button>
+                <button onclick="switchTab('verifikasi')" data-tab="verifikasi" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-emerald-100 hover:bg-emerald-800/60 hover:text-white border-l-4 border-transparent">
+                    <i class="fa-solid fa-qrcode w-5 text-center"></i>
+                    <span>Verifikasi QR Code</span>
+                </button>
+                <button onclick="switchTab('master')" data-tab="master" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-emerald-100 hover:bg-emerald-800/60 hover:text-white border-l-4 border-transparent">
+                    <i class="fa-solid fa-database w-5 text-center"></i>
+                    <span>Data Master & Format</span>
+                </button>
+            </nav>
+
+            <!-- Ekspor & Backup di Bawah Sidebar -->
+            <div class="p-4 border-t border-emerald-800/80 space-y-2">
+                <p class="text-[10px] uppercase tracking-wider text-emerald-300 font-semibold px-2 mb-1">Cadangan & Laporan</p>
+                <button onclick="exportCSV()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium bg-emerald-800/70 hover:bg-emerald-700 text-emerald-100 transition-colors">
+                    <i class="fa-solid fa-file-csv text-amber-400"></i> Ekspor Rekap CSV
+                </button>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="backupJSON()" class="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-medium bg-emerald-950/60 hover:bg-emerald-800 text-emerald-200 transition-colors border border-emerald-800">
+                        <i class="fa-solid fa-download"></i> Backup
+                    </button>
+                    <label class="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-medium bg-emerald-950/60 hover:bg-emerald-800 text-emerald-200 transition-colors border border-emerald-800 cursor-pointer">
+                        <i class="fa-solid fa-upload"></i> Restore
+                        <input type="file" accept=".json" onchange="restoreJSON(event)" class="hidden">
+                    </label>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Konten Utama -->
+        <div class="flex-1 flex flex-col min-w-0">
+
+            <!-- Header Atas (Topbar) -->
+            <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between gap-4 no-print">
+                <div class="flex items-center gap-3">
+                    <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100 focus:outline-none">
+                        <i class="fa-solid fa-bars text-xl"></i>
+                    </button>
+                    <div>
+                        <h2 id="page-title" class="text-lg sm:text-xl font-bold text-slate-800">Dasbor Ringkasan</h2>
+                        <p class="text-xs text-slate-500 hidden sm:block">Sistem Informasi Desa — Pemerintah Desa Air Duren, Kepulauan Bangka Belitung</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="hidden md:flex items-center gap-2 text-xs text-slate-600 bg-slate-100 px-3 py-1.5 rounded-full">
+                        <i class="fa-regular fa-calendar text-emerald-700"></i>
+                        <span id="current-date-label"></span>
+                    </div>
+                    <button onclick="switchTab('pengajuan')" class="inline-flex items-center gap-2 bg-emerald-800 hover:bg-emerald-900 text-white text-xs sm:text-sm font-medium px-3.5 sm:px-4 py-2 rounded-xl shadow-sm transition-all">
+                        <i class="fa-solid fa-plus"></i>
+                        <span class="hidden sm:inline">Buat Surat Baru</span>
+                        <span class="sm:hidden">Baru</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Area Konten Dinamis -->
+            <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto no-print">
+
+                <!-- 1. TAB DASBOR -->
+                <section id="tab-dashboard" class="tab-content fade-in space-y-6">
+                    <!-- Kartu Statistik -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+                        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Total Pengajuan</p>
+                                <h3 id="stat-total" class="text-3xl font-bold text-slate-800 mt-1">0</h3>
+                                <p class="text-[11px] text-slate-400 mt-1">Semua permohonan masuk</p>
+                            </div>
+                            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center text-xl">
+                                <i class="fa-solid fa-files-medical fa-file-lines"></i>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-medium text-amber-600 uppercase tracking-wider">Menunggu Kades</p>
+                                <h3 id="stat-menunggu" class="text-3xl font-bold text-amber-600 mt-1">0</h3>
+                                <p class="text-[11px] text-slate-400 mt-1">Perlu persetujuan</p>
+                            </div>
+                            <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl">
+                                <i class="fa-solid fa-hourglass-half"></i>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-medium text-emerald-700 uppercase tracking-wider">Disetujui / Siap Cetak</p>
+                                <h3 id="stat-disetujui" class="text-3xl font-bold text-emerald-700 mt-1">0</h3>
+                                <p class="text-[11px] text-slate-400 mt-1">Nomor & QR diterbitkan</p>
+                            </div>
+                            <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-xl">
+                                <i class="fa-solid fa-circle-check"></i>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-medium text-rose-600 uppercase tracking-wider">Ditolak</p>
+                                <h3 id="stat-ditolak" class="text-3xl font-bold text-rose-600 mt-1">0</h3>
+                                <p class="text-[11px] text-slate-400 mt-1">Berkas perlu perbaikan</p>
+                            </div>
+                            <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center text-xl">
+                                <i class="fa-solid fa-circle-xmark"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Grafik & Aktivitas Terbaru -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Grafik Chart.js -->
+                        <div class="lg:col-span-2 bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+                            <div class="flex items-center justify-between mb-4">
+                                <div>
+                                    <h3 class="font-bold text-slate-800">Distribusi Jenis Surat</h3>
+                                    <p class="text-xs text-slate-500">Rekapitulasi pengajuan berdasarkan jenis layanan surat</p>
+                                </div>
+                                <span class="text-xs font-medium text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg">Live Data</span>
+                            </div>
+                            <div class="relative h-64 sm:h-72 w-full">
+                                <canvas id="chartSurat"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Aktivitas Terbaru -->
+                        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="font-bold text-slate-800">Aktivitas Terbaru</h3>
+                                <button onclick="switchTab('daftar')" class="text-xs font-semibold text-emerald-700 hover:underline">Lihat Semua</button>
+                            </div>
+                            <div id="recent-activities" class="space-y-3 flex-1 overflow-y-auto max-h-72 pr-1">
+                                <!-- Diisi JS -->
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2. TAB PENGAJUAN SURAT ONLINE -->
+                <section id="tab-pengajuan" class="tab-content hidden fade-in">
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="bg-emerald-900 text-white px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                                <h3 class="text-lg font-bold flex items-center gap-2">
+                                    <i class="fa-solid fa-file-signature text-amber-400"></i>
+                                    Formulir Pengajuan Surat Online
+                                </h3>
+                                <p class="text-xs text-emerald-200 mt-0.5">Lengkapi identitas pemohon dengan benar sesuai KTP/KK Desa Air Duren.</p>
+                            </div>
+                            <span class="text-[11px] bg-white/10 border border-white/20 px-3 py-1 rounded-full self-start sm:self-center">Status Awal: Menunggu Persetujuan Kades</span>
+                        </div>
+
+                        <form id="form-pengajuan" onsubmit="submitPengajuan(event)" class="p-6 space-y-6">
+                            <!-- Bagian 1: Jenis Surat & Pejabat -->
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-5 pb-5 border-b border-slate-100">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Jenis Surat <span class="text-rose-500">*</span></label>
+                                    <select id="input-jenis-surat" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none bg-white">
+                                        <!-- Dinamis dari Master Data -->
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Pejabat Penandatangan <span class="text-rose-500">*</span></label>
+                                    <select id="input-pejabat" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none bg-white">
+                                        <!-- Dinamis dari Master Data -->
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Bagian 2: Identitas Pemohon -->
+                            <div>
+                                <h4 class="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2">
+                                    <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-800 text-xs flex items-center justify-center font-bold">1</span>
+                                    Identitas Pemohon
+                                </h4>
+                                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                    <div>
+                                        <label class="block text-xs font-medium text-slate-600 mb-1">NIK (16 Digit) <span class="text-rose-500">*</span></label>
+                                        <input type="text" id="input-nik" maxlength="16" pattern="[0-9]{16}" required placeholder="Contoh: 1901051204880001" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-emerald-600 outline-none">
+                                    </div>
+                                    <div class="lg:col-span-2">
+                                        <label class="block text-xs font-medium text-slate-600 mb-1">Nama Lengkap <span class="text-rose-500">*</span></label>
+                                        <input type="text" id="input-nama" required placeholder="Sesuai KTP Elektronik" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-emerald-600 outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-slate-600 mb-1">Tempat Lahir <span class="text-rose-500">*</span></label>
+                                        <input type="text" id="input-tempat-lahir" required placeholder="Contoh: Air Duren / Sungailiat" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-emerald-600 outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-slate-600 mb-1">Tanggal Lahir <span class="text-rose-500">*</span></label>
+                                        <input type="date" id="input-tgl-lahir" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-emerald-600 outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-slate-600 mb-1">Jenis Kelamin <span class="text-rose-500">*</span></label>
+                                        <select id="input-jk" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-emerald-600 outline-none bg-white">
+                                            <option value="Laki-laki">Laki-laki</option>
+                                            <option value="Perempuan">Perempuan</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-slate-600 mb-1">Agama <span class="text-rose-500">*</span></label>
+                                        <select id="input-agama" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-emerald-600 outline-none bg-white">
+                                            <option value="Islam">Islam</option>
+                                            <option value="Kristen Protestan">Kristen Protestan</option>
+                                            <option value="Katolik">Katolik</option>
+                                            <option value="Hindu">Hindu</option>
+                                            <option value="Buddha">Buddha</option>
+                                            <option value="Khonghucu">Khonghucu</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-slate-600 mb-1">Status Perkawinan <span class="text-rose-500">*</span></label>
+                                        <select id="input-status-kawin" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-emerald-600 outline-none bg-white">
+                                            <option value="Belum Kawin">Belum Kawin</option>
+                                            <option value="Kawin">Kawin</option>
+                                            <option value="Cerai Hidup">Cerai Hidup</option>
+                                            <option value="Cerai Mati">Cerai Mati</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-slate-600 mb-1">Pekerjaan <span class="text-rose-500">*</span></label>
+                                        <input type="text" id="input-pekerjaan" required placeholder="Contoh: Petani / Wiraswasta" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-emerald-600 outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-slate-600 mb-1">Dusun / RT / RW <span class="text-rose-500">*</span></label>
+                                        <input type="text" id="input-dusun" required placeholder="Contoh: Dusun Air Duren, RT 02 / RW 01" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-emerald-600 outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-slate-600 mb-1">No. WhatsApp / HP <span class="text-rose-500">*</span></label>
+                                        <input type="tel" id="input-hp" required placeholder="Contoh: 081234567890" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-emerald-600 outline-none">
+                                    </div>
+                                    <div class="md:col-span-2 lg:col-span-3">
+                                        <label class="block text-xs font-medium text-slate-600 mb-1">Alamat Lengkap <span class="text-rose-500">*</span></label>
+                                        <textarea id="input-alamat" rows="2" required placeholder="Jl. Raya Air Duren No. ..., Desa Air Duren, Kec. Mendo Barat" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-emerald-600 outline-none"></textarea>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Bagian 3: Keperluan -->
+                            <div class="pt-2 border-t border-slate-100">
+                                <h4 class="text-sm font-bold text-slate-800 mb-3 flex items-center gap-2">
+                                    <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-800 text-xs flex items-center justify-center font-bold">2</span>
+                                    Keperluan / Keterangan Tambahan
+                                </h4>
+                                <textarea id="input-keperluan" rows="2" required placeholder="Contoh: Persyaratan pendaftaran beasiswa kuliah / pengajuan kredit usaha rakyat (KUR) / melamar pekerjaan" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-emerald-600 outline-none"></textarea>
+                            </div>
+
+                            <!-- Tombol Aksi -->
+                            <div class="flex flex-col sm:flex-row justify-end gap-3 pt-4 border-t border-slate-100">
+                                <button type="reset" class="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50 transition-colors">
+                                    Reset Formulir
+                                </button>
+                                <button type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-sm font-semibold shadow-sm transition-all flex items-center justify-center gap-2">
+                                    <i class="fa-solid fa-paper-plane"></i> Ajukan Permohonan Surat
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+
+                <!-- 3. TAB PERSETUJUAN KEPALA DESA & DAFTAR SURAT -->
+                <section id="tab-daftar" class="tab-content hidden fade-in space-y-5">
+                    <!-- Bar Pencarian & Filter -->
+                    <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+                        <div class="relative flex-1">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                            <input type="text" id="search-input" oninput="renderDaftarSurat()" placeholder="Cari berdasarkan Nama Pemohon, NIK, atau Nomor Surat..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-600 outline-none">
+                        </div>
+                        <div class="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0">
+                            <button onclick="setFilterStatus('Semua')" data-filter="Semua" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-800 text-white whitespace-nowrap transition-colors">Semua</button>
+                            <button onclick="setFilterStatus('Menunggu')" data-filter="Menunggu" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-amber-100 hover:text-amber-800 whitespace-nowrap transition-colors">Menunggu</button>
+                            <button onclick="setFilterStatus('Disetujui')" data-filter="Disetujui" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-emerald-100 hover:text-emerald-800 whitespace-nowrap transition-colors">Disetujui</button>
+                            <button onclick="setFilterStatus('Ditolak')" data-filter="Ditolak" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-rose-100 hover:text-rose-800 whitespace-nowrap transition-colors">Ditolak</button>
+                        </div>
+                    </div>
+
+                    <!-- Tabel Daftar Pengajuan -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50 border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500 font-bold">
+                                        <th class="px-5 py-3.5">Pemohon</th>
+                                        <th class="px-5 py-3.5">Jenis & Nomor Surat</th>
+                                        <th class="px-5 py-3.5">Tanggal</th>
+                                        <th class="px-5 py-3.5">Status</th>
+                                        <th class="px-5 py-3.5 text-right">Aksi Perangkat / Kades</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tabel-pengajuan-body" class="divide-y divide-slate-100 text-sm">
+                                    <!-- Diisi oleh JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <div id="empty-state-tabel" class="hidden py-12 text-center text-slate-400">
+                            <i class="fa-regular fa-folder-open text-4xl mb-2"></i>
+                            <p class="text-sm font-medium">Tidak ada data pengajuan surat yang ditemukan.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 4. TAB VERIFIKASI QR CODE -->
+                <section id="tab-verifikasi" class="tab-content hidden fade-in">
+                    <div class="max-w-2xl mx-auto space-y-6">
+                        <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm text-center">
+                            <div class="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-800 flex items-center justify-center text-3xl mx-auto mb-4">
+                                <i class="fa-solid fa-shield-halved"></i>
+                            </div>
+                            <h3 class="text-xl font-bold text-slate-800">Verifikasi Keaslian Surat Desa</h3>
+                            <p class="text-sm text-slate-500 mt-1 mb-6">Masukkan <strong>Nomor Surat</strong> atau <strong>Kode Verifikasi Unik</strong> yang tertera di bawah QR Code dokumen untuk memvalidasi keasliannya.</p>
+                            
+                            <form onsubmit="handleVerifikasi(event)" class="flex flex-col sm:flex-row gap-3">
+                                <input type="text" id="input-verifikasi" required placeholder="Contoh: AD-2026-X8K2 atau 470 / 001 / ..." class="flex-1 rounded-xl border border-slate-300 px-4 py-3 text-sm focus:ring-2 focus:ring-emerald-600 outline-none">
+                                <button type="submit" class="bg-emerald-800 hover:bg-emerald-900 text-white font-semibold px-6 py-3 rounded-xl text-sm shadow-sm transition-all flex items-center justify-center gap-2 whitespace-nowrap">
+                                    <i class="fa-solid fa-magnifying-glass"></i> Cek Keaslian
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Hasil Verifikasi -->
+                        <div id="hasil-verifikasi" class="hidden"></div>
+                    </div>
+                </section>
+
+                <!-- 5. TAB MASTER DATA & FORMAT SURAT -->
+                <section id="tab-master" class="tab-content hidden fade-in space-y-6">
+                    <!-- Pejabat Penandatangan -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between flex-wrap gap-3">
+                            <div>
+                                <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                                    <i class="fa-solid fa-user-tie text-emerald-700"></i> Pejabat Penandatangan
+                                </h3>
+                                <p class="text-xs text-slate-500">Daftar pejabat yang berwenang menandatangani surat resmi desa.</p>
+                            </div>
+                            <button onclick="openModalPejabat()" class="bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-semibold px-3.5 py-2 rounded-xl flex items-center gap-1.5">
+                                <i class="fa-solid fa-plus"></i> Tambah Pejabat
+                            </button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-sm">
+                                <thead>
+                                    <tr class="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500 font-bold border-b border-slate-200">
+                                        <th class="px-6 py-3">Nama Lengkap</th>
+                                        <th class="px-6 py-3">Jabatan</th>
+                                        <th class="px-6 py-3">NIP / NIAP</th>
+                                        <th class="px-6 py-3 text-right">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tabel-pejabat-body" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Jenis & Format Surat -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between flex-wrap gap-3">
+                            <div>
+                                <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                                    <i class="fa-solid fa-file-code text-amber-600"></i> Jenis & Template Format Surat
+                                </h3>
+                                <p class="text-xs text-slate-500">Gunakan placeholder dinamis: <code class="bg-slate-100 px-1 rounded text-emerald-800">{nama}</code>, <code class="bg-slate-100 px-1 rounded text-emerald-800">{nik}</code>, <code class="bg-slate-100 px-1 rounded text-emerald-800">{alamat}</code>, <code class="bg-slate-100 px-1 rounded text-emerald-800">{keperluan}</code></p>
+                            </div>
+                            <button onclick="openModalFormat()" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl flex items-center gap-1.5">
+                                <i class="fa-solid fa-plus"></i> Tambah Format Surat
+                            </button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-sm">
+                                <thead>
+                                    <tr class="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500 font-bold border-b border-slate-200">
+                                        <th class="px-6 py-3">Kode</th>
+                                        <th class="px-6 py-3">Nama Jenis Surat</th>
+                                        <th class="px-6 py-3">Cuplikan Template Isi</th>
+                                        <th class="px-6 py-3 text-right">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tabel-format-body" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- MODAL PRATINJAU & CETAK SURAT A4 -->
+    <div id="modal-cetak" class="fixed inset-0 bg-slate-900/75 z-50 hidden overflow-y-auto p-2 sm:p-6">
+        <div class="max-w-4xl mx-auto">
+            <!-- Toolbar Cetak -->
+            <div class="bg-white rounded-2xl p-4 mb-4 flex flex-wrap items-center justify-between gap-3 shadow-lg no-print">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center">
+                        <i class="fa-solid fa-print text-lg"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-sm sm:text-base">Pratinjau Cetak Surat Resmi (A4)</h3>
+                        <p class="text-xs text-slate-500">Pastikan orientasi cetak diatur ke Portrait A4.</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="window.print()" class="bg-emerald-800 hover:bg-emerald-900 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl flex items-center gap-2 shadow-sm">
+                        <i class="fa-solid fa-print"></i> Cetak / Simpan PDF
+                    </button>
+                    <button onclick="closeModal('modal-cetak')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl">
+                        Tutup
+                    </button>
+                </div>
+            </div>
+
+            <!-- Area Dokumen Resmi A4 -->
+            <div id="print-area">
+                <div id="surat-content" class="surat-paper rounded-sm">
+                    <!-- Dirender oleh JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL TAMBAH/EDIT PEJABAT -->
+    <div id="modal-pejabat" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl fade-in">
+            <div class="flex items-center justify-between mb-4">
+                <h3 id="modal-pejabat-title" class="font-bold text-slate-800 text-lg">Tambah Pejabat</h3>
+                <button onclick="closeModal('modal-pejabat')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <form onsubmit="savePejabat(event)" class="space-y-4">
+                <input type="hidden" id="pejabat-id">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap & Gelar</label>
+                    <input type="text" id="pejabat-nama" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-600">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Jabatan</label>
+                    <input type="text" id="pejabat-jabatan" required placeholder="Contoh: Kepala Desa Air Duren" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-600">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">NIP / NIAP</label>
+                    <input type="text" id="pejabat-nip" required placeholder="Contoh: NIAP. 19780512 201901 1 001" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-600">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-pejabat')" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50">Batal</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-sm font-semibold">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL TAMBAH/EDIT FORMAT SURAT -->
+    <div id="modal-format" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl fade-in">
+            <div class="flex items-center justify-between mb-4">
+                <h3 id="modal-format-title" class="font-bold text-slate-800 text-lg">Tambah Format Surat</h3>
+                <button onclick="closeModal('modal-format')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <form onsubmit="saveFormat(event)" class="space-y-4">
+                <input type="hidden" id="format-id">
+                <div class="grid grid-cols-3 gap-3">
+                    <div class="col-span-1">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Kode Klasifikasi</label>
+                        <input type="text" id="format-kode" required placeholder="470" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-600">
+                    </div>
+                    <div class="col-span-2">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Jenis Surat</label>
+                        <input type="text" id="format-nama" required placeholder="Surat Keterangan Domisili" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-600">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Template Isi Pernyataan</label>
+                    <textarea id="format-template" rows="4" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-600" placeholder="Benar nama tersebut di atas adalah penduduk Desa Air Duren yang berdomisili di {alamat}. Surat keterangan ini diberikan untuk keperluan: {keperluan}."></textarea>
+                    <p class="text-[11px] text-slate-500 mt-1">Placeholder tersedia: {nama}, {nik}, {alamat}, {keperluan}, {dusun}</p>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-format')" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50">Batal</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold">Simpan Format</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL TOLAK SURAT (Pengganti Prompt) -->
+    <div id="modal-tolak" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl fade-in">
+            <h3 class="font-bold text-slate-800 text-lg mb-1">Tolak Pengajuan Surat</h3>
+            <p class="text-xs text-slate-500 mb-4">Masukkan alasan penolakan agar warga atau operator dapat memperbaiki berkas.</p>
+            <input type="hidden" id="tolak-id">
+            <textarea id="tolak-alasan" rows="3" required placeholder="Contoh: Fotokopi KTP belum sesuai / data NIK kurang lengkap." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-rose-500 mb-4"></textarea>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeModal('modal-tolak')" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-medium text-slate-700">Batal</button>
+                <button onclick="confirmTolak()" class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">Konfirmasi Tolak</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 no-print">
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 text-sm font-medium border border-slate-700">
+            <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400"></i>
+            <span id="toast-msg">Notifikasi</span>
+        </div>
+    </div>
+
+    <!-- SCRIPT UTAMA APLIKASI -->
+    <script>
+        // ============================================================
+        // 1. INISIALISASI DATA & LOCALSTORAGE
+        // ============================================================
+        const STORAGE_KEY = 'desa_air_duren_db_v1';
+
+        const defaultPejabat = [
+            { id: 'pj1', nama: 'H. Rahmat Hidayat', jabatan: 'Kepala Desa Air Duren', nip: 'NIAP. 19740812 201801 1 001' },
+            { id: 'pj2', nama: 'Siti Aminah, S.AP', jabatan: 'Sekretaris Desa Air Duren', nip: 'NIP. 19860324 201402 2 003' }
+        ];
+
+        const defaultFormats = [
+            {
+                id: 'fmt1',
+                kode: '470',
+                nama: 'Surat Keterangan Domisili (SKD)',
+                template: 'Berdasarkan data kependudukan dan pengamatan kami, nama tersebut di atas adalah benar-benar penduduk yang berdomisili tetap di {alamat}, {dusun}, Desa Air Duren, Kecamatan Mendo Barat, Kabupaten Bangka. Surat keterangan ini diberikan untuk keperluan: {keperluan}.'
+            },
+            {
+                id: 'fmt2',
+                kode: '503',
+                nama: 'Surat Keterangan Usaha (SKU)',
+                template: 'Nama tersebut di atas adalah benar warga Desa Air Duren yang memiliki dan menjalankan usaha di wilayah Desa Air Duren ({dusun}). Surat keterangan ini dibuat sebagai persyaratan untuk: {keperluan}.'
+            },
+            {
+                id: 'fmt3',
+                kode: '401',
+                nama: 'Surat Keterangan Tidak Mampu (SKTM)',
+                template: 'Dengan ini menerangkan bahwa nama tersebut di atas adalah benar warga Desa Air Duren yang tergolong keluarga kurang mampu/prasejahtera. Surat keterangan ini diberikan untuk keperluan: {keperluan}.'
+            },
+            {
+                id: 'fmt4',
+                kode: '300',
+                nama: 'Surat Pengantar SKCK',
+                template: 'Sepanjang pengetahuan kami, nama tersebut di atas berkelakuan baik, tidak pernah tersangkut perkara pidana maupun kriminal di wilayah Desa Air Duren. Surat pengantar ini dipergunakan untuk keperluan: {keperluan}.'
+            },
+            {
+                id: 'fmt5',
+                kode: '472.11',
+                nama: 'Surat Keterangan Kelahiran',
+                template: 'Berdasarkan laporan dan data yang masuk pada Pemerintah Desa Air Duren, dengan ini diterangkan peristiwa kelahiran terkait pemohon atas nama {nama} (NIK: {nik}) untuk keperluan: {keperluan}.'
+            },
+            {
+                id: 'fmt6',
+                kode: '472.12',
+                nama: 'Surat Keterangan Kematian',
+                template: 'Berdasarkan laporan keluarga dan data kependudukan Desa Air Duren, surat keterangan ini diterbitkan untuk pengurusan administrasi kematian terkait {keperluan}.'
+            },
+            {
+                id: 'fmt7',
+                kode: '474.2',
+                nama: 'Surat Pengantar Nikah (N1)',
+                template: 'Menerangkan bahwa nama tersebut di atas adalah warga Desa Air Duren yang bermaksud melangsungkan pernikahan. Surat pengantar ini diterbitkan untuk keperluan: {keperluan}.'
+            }
+        ];
+
+        const defaultPengajuan = [
+            {
+                id: 'REQ-1001',
+                tanggal: '2026-12-28',
+                jenisId: 'fmt1',
+                pejabatId: 'pj1',
+                nik: '1901051204880001',
+                nama: 'Budi Santoso',
+                tempatLahir: 'Air Duren',
+                tglLahir: '1988-04-12',
+                jk: 'Laki-laki',
+                agama: 'Islam',
+                statusKawin: 'Kawin',
+                pekerjaan: 'Petani Lada & Sawit',
+                dusun: 'Dusun Air Duren, RT 02 / RW 01',
+                alamat: 'Jl. Raya Air Duren No. 14, Desa Air Duren',
+                hp: '081271234561',
+                keperluan: 'Persyaratan administrasi pembukaan rekening bank daerah',
+                status: 'Disetujui',
+                nomorSurat: '470 / 001 / PEM-AD / XII / 2026',
+                kodeVerifikasi: 'AD-2026-8F4K',
+                alasanTolak: ''
+            },
+            {
+                id: 'REQ-1002',
+                tanggal: '2026-12-29',
+                jenisId: 'fmt2',
+                pejabatId: 'pj1',
+                nik: '1901055509920003',
+                nama: 'Nurhaliza',
+                tempatLahir: 'Mendo Barat',
+                tglLahir: '1992-09-15',
+                jk: 'Perempuan',
+                agama: 'Islam',
+                statusKawin: 'Kawin',
+                pekerjaan: 'Pedagang Sembako',
+                dusun: 'Dusun Air Duren, RT 01 / RW 01',
+                alamat: 'Jl. Simpang Pasar No. 08, Desa Air Duren',
+                hp: '085268991234',
+                keperluan: 'Pengajuan tambahan modal Kredit Usaha Rakyat (KUR) BRI',
+                status: 'Menunggu',
+                nomorSurat: '',
+                kodeVerifikasi: '',
+                alasanTolak: ''
+            },
+            {
+                id: 'REQ-1003',
+                tanggal: '2026-12-30',
+                jenisId: 'fmt3',
+                pejabatId: 'pj2',
+                nik: '1901051908040002',
+                nama: 'Rizky Pratama',
+                tempatLahir: 'Pangkal Pinang',
+                tglLahir: '2004-08-19',
+                jk: 'Laki-laki',
+                agama: 'Islam',
+                statusKawin: 'Belum Kawin',
+                pekerjaan: 'Mahasiswa',
+                dusun: 'Dusun Air Duren, RT 03 / RW 02',
+                alamat: 'Jl. Masjid Al-Ikhlas No. 21, Desa Air Duren',
+                hp: '082180334455',
+                keperluan: 'Pendaftaran Beasiswa KIP Kuliah Semester Genap',
+                status: 'Menunggu',
+                nomorSurat: '',
+                kodeVerifikasi: '',
+                alasanTolak: ''
+            },
+            {
+                id: 'REQ-1004',
+                tanggal: '2026-12-27',
+                jenisId: 'fmt4',
+                pejabatId: 'pj1',
+                nik: '1901052301990005',
+                nama: 'Ahmad Fauzi',
+                tempatLahir: 'Air Duren',
+                tglLahir: '1999-01-23',
+                jk: 'Laki-laki',
+                agama: 'Islam',
+                statusKawin: 'Belum Kawin',
+                pekerjaan: 'Karyawan Swasta',
+                dusun: 'Dusun Air Duren, RT 04 / RW 02',
+                alamat: 'Gg. Durian Manis No. 05, Desa Air Duren',
+                hp: '081367009911',
+                keperluan: 'Melamar pekerjaan di perusahaan perkebunan',
+                status: 'Disetujui',
+                nomorSurat: '300 / 002 / PEM-AD / XII / 2026',
+                kodeVerifikasi: 'AD-2026-3M9P',
+                alasanTolak: ''
+            }
+        ];
+
+        let db = {
+            pejabat: [],
+            formats: [],
+            pengajuan: [],
+            counter: 2
+        };
+
+        let currentFilter = 'Semua';
+        let chartInstance = null;
+
+        function loadDB() {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+                try {
+                    db = JSON.parse(raw);
+                } catch (e) {
+                    resetToDefaultDB();
+                }
+            } else {
+                resetToDefaultDB();
+            }
+        }
+
+        function resetToDefaultDB() {
+            db = {
+                pejabat: defaultPejabat,
+                formats: defaultFormats,
+                pengajuan: defaultPengajuan,
+                counter: 2
+            };
+            saveDB();
+        }
+
+        function saveDB() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+        }
+
+        // ============================================================
+        // 2. UTILITAS UMUM & NAVIGASI
+        // ============================================================
+        function showToast(msg, type = 'success') {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toast-icon');
+            const text = document.getElementById('toast-msg');
+            text.textContent = msg;
+            if (type === 'success') {
+                icon.className = 'fa-solid fa-circle-check text-emerald-400';
+            } else if (type === 'error') {
+                icon.className = 'fa-solid fa-circle-exclamation text-rose-400';
+            } else {
+                icon.className = 'fa-solid fa-circle-info text-amber-400';
+            }
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3200);
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+            sidebar.classList.toggle('-translate-x-full');
+            overlay.classList.toggle('hidden');
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById('tab-' + tabId).classList.remove('hidden');
+
+            const titles = {
+                dashboard: 'Dasbor Ringkasan',
+                pengajuan: 'Pengajuan Surat Online',
+                daftar: 'Persetujuan Kepala Desa & Daftar Surat',
+                verifikasi: 'Verifikasi Keaslian QR Code',
+                master: 'Data Master & Format Surat'
+            };
+            document.getElementById('page-title').textContent = titles[tabId] || 'Sistem Informasi Desa';
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.tab === tabId) {
+                    btn.className = 'nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all bg-emerald-800 text-white shadow-sm border-l-4 border-amber-400' + (tabId === 'daftar' ? ' justify-between' : '');
+                } else {
+                    btn.className = 'nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-emerald-100 hover:bg-emerald-800/60 hover:text-white border-l-4 border-transparent' + (btn.dataset.tab === 'daftar' ? ' justify-between' : '');
+                }
+            });
+
+            if (window.innerWidth < 1024) {
+                document.getElementById('sidebar').classList.add('-translate-x-full');
+                document.getElementById('sidebar-overlay').classList.add('hidden');
+            }
+
+            if (tabId === 'dashboard') renderDashboard();
+            if (tabId === 'pengajuan') populateDropdowns();
+            if (tabId === 'daftar') renderDaftarSurat();
+            if (tabId === 'master') renderMasterData();
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function formatTanggalIndo(dateStr) {
+            if (!dateStr) return '-';
+            const bulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+            const d = new Date(dateStr);
+            if (isNaN(d)) return dateStr;
+            return `${d.getDate()} ${bulan[d.getMonth()]} ${d.getFullYear()}`;
+        }
+
+        function getRomawiBulan(monthIndex) {
+            const romawi = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+            return romawi[monthIndex] || 'I';
+        }
+
+        function generateRandomCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 4; i++) code += chars.charAt(Math.floor(Math.random() * chars.length));
+            return `AD-${new Date().getFullYear()}-${code}`;
+        }
+
+        // ============================================================
+        // 3. RENDER DASBOR & CHART.JS
+        // ============================================================
+        function renderDashboard() {
+            const total = db.pengajuan.length;
+            const menunggu = db.pengajuan.filter(p => p.status === 'Menunggu').length;
+            const disetujui = db.pengajuan.filter(p => p.status === 'Disetujui').length;
+            const ditolak = db.pengajuan.filter(p => p.status === 'Ditolak').length;
+
+            document.getElementById('stat-total').textContent = total;
+            document.getElementById('stat-menunggu').textContent = menunggu;
+            document.getElementById('stat-disetujui').textContent = disetujui;
+            document.getElementById('stat-ditolak').textContent = ditolak;
+            document.getElementById('badge-menunggu').textContent = menunggu;
+
+            // Aktivitas Terbaru
+            const recentEl = document.getElementById('recent-activities');
+            const recent = [...db.pengajuan].slice(0, 6);
+            if (recent.length === 0) {
+                recentEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-8">Belum ada aktivitas pengajuan.</p>`;
+            } else {
+                recentEl.innerHTML = recent.map(p => {
+                    const fmt = db.formats.find(f => f.id === p.jenisId);
+                    const badge = p.status === 'Disetujui'
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : p.status === 'Menunggu'
+                            ? 'bg-amber-100 text-amber-800'
+                            : 'bg-rose-100 text-rose-800';
+                    return `
+                        <div class="flex items-start justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold text-slate-800 truncate">${p.nama}</p>
+                                <p class="text-[11px] text-slate-500 truncate">${fmt ? fmt.nama : 'Surat Desa'}</p>
+                                <p class="text-[10px] text-slate-400 mt-0.5">${formatTanggalIndo(p.tanggal)}</p>
+                            </div>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${badge}">${p.status}</span>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Chart.js Distribusi Jenis Surat
+            const counts = {};
+            db.formats.forEach(f => counts[f.nama] = 0);
+            db.pengajuan.forEach(p => {
+                const fmt = db.formats.find(f => f.id === p.jenisId);
+                if (fmt) counts[fmt.nama] = (counts[fmt.nama] || 0) + 1;
+            });
+
+            const labels = Object.keys(counts).map(l => l.replace('Surat Keterangan ', 'SK ').replace('Surat Pengantar ', 'SP '));
+            const data = Object.values(counts);
+
+            const ctx = document.getElementById('chartSurat').getContext('2d');
+            if (chartInstance) chartInstance.destroy();
+            chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Jumlah Pengajuan',
+                        data: data,
+                        backgroundColor: '#065f46',
+                        hoverBackgroundColor: '#d97706',
+                        borderRadius: 8,
+                        maxBarThickness: 42
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { stepSize: 1, font: { size: 11 } },
+                            grid: { color: '#f1f5f9' }
+                        },
+                        x: {
+                            ticks: { font: { size: 10 } },
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ============================================================
+        // 4. FORM PENGAJUAN SURAT ONLINE
+        // ============================================================
+        function populateDropdowns() {
+            const jenisSel = document.getElementById('input-jenis-surat');
+            jenisSel.innerHTML = db.formats.map(f => `<option value="${f.id}">${f.kode} — ${f.nama}</option>`).join('');
+
+            const pjSel = document.getElementById('input-pejabat');
+            pjSel.innerHTML = db.pejabat.map(p => `<option value="${p.id}">${p.nama} (${p.jabatan})</option>`).join('');
+        }
+
+        function submitPengajuan(e) {
+            e.preventDefault();
+            const newReq = {
+                id: 'REQ-' + Date.now().toString().slice(-6),
+                tanggal: new Date().toISOString().split('T')[0],
+                jenisId: document.getElementById('input-jenis-surat').value,
+                pejabatId: document.getElementById('input-pejabat').value,
+                nik: document.getElementById('input-nik').value.trim(),
+                nama: document.getElementById('input-nama').value.trim(),
+                tempatLahir: document.getElementById('input-tempat-lahir').value.trim(),
+                tglLahir: document.getElementById('input-tgl-lahir').value,
+                jk: document.getElementById('input-jk').value,
+                agama: document.getElementById('input-agama').value,
+                statusKawin: document.getElementById('input-status-kawin').value,
+                pekerjaan: document.getElementById('input-pekerjaan').value.trim(),
+                dusun: document.getElementById('input-dusun').value.trim(),
+                hp: document.getElementById('input-hp').value.trim(),
+                alamat: document.getElementById('input-alamat').value.trim(),
+                keperluan: document.getElementById('input-keperluan').value.trim(),
+                status: 'Menunggu',
+                nomorSurat: '',
+                kodeVerifikasi: '',
+                alasanTolak: ''
+            };
+
+            db.pengajuan.unshift(newReq);
+            saveDB();
+            document.getElementById('form-pengajuan').reset();
+            showToast('Pengajuan surat berhasil dikirim! Menunggu persetujuan Kades.');
+            renderDashboard();
+            switchTab('daftar');
+        }
+
+        // ============================================================
+        // 5. DAFTAR SURAT & PERSETUJUAN KEPALA DESA
+        // ============================================================
+        function setFilterStatus(status) {
+            currentFilter = status;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                if (btn.dataset.filter === status) {
+                    btn.className = 'filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-800 text-white whitespace-nowrap transition-colors';
+                } else {
+                    btn.className = 'filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap transition-colors';
+                }
+            });
+            renderDaftarSurat();
+        }
+
+        function renderDaftarSurat() {
+            const q = (document.getElementById('search-input').value || '').toLowerCase();
+            const tbody = document.getElementById('tabel-pengajuan-body');
+            const emptyState = document.getElementById('empty-state-tabel');
+
+            const filtered = db.pengajuan.filter(p => {
+                const matchStatus = currentFilter === 'Semua' || p.status === currentFilter;
+                const matchQ = p.nama.toLowerCase().includes(q) ||
+                               p.nik.includes(q) ||
+                               (p.nomorSurat && p.nomorSurat.toLowerCase().includes(q));
+                return matchStatus && matchQ;
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            tbody.innerHTML = filtered.map(p => {
+                const fmt = db.formats.find(f => f.id === p.jenisId);
+                let badge = '';
+                if (p.status === 'Menunggu') badge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800"><i class="fa-solid fa-clock"></i> Menunggu</span>`;
+                if (p.status === 'Disetujui') badge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800"><i class="fa-solid fa-check-double"></i> Disetujui</span>`;
+                if (p.status === 'Ditolak') badge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800"><i class="fa-solid fa-xmark"></i> Ditolak</span>`;
+
+                return `
+                    <tr class="hover:bg-slate-50/80 transition-colors">
+                        <td class="px-5 py-4">
+                            <p class="font-bold text-slate-800">${p.nama}</p>
+                            <p class="text-xs text-slate-500 font-mono">NIK: ${p.nik}</p>
+                            <p class="text-[11px] text-slate-400">${p.dusun}</p>
+                        </td>
+                        <td class="px-5 py-4">
+                            <p class="font-semibold text-slate-700 text-xs">${fmt ? fmt.nama : '-'}</p>
+                            ${p.nomorSurat ? `<p class="text-[11px] font-mono text-emerald-700 font-semibold mt-0.5">${p.nomorSurat}</p>` : `<p class="text-[11px] text-slate-400 italic mt-0.5">Nomor belum terbit</p>`}
+                            ${p.alasanTolak ? `<p class="text-[11px] text-rose-600 mt-1"><i class="fa-solid fa-info-circle"></i> ${p.alasanTolak}</p>` : ''}
+                        </td>
+                        <td class="px-5 py-4 text-xs text-slate-600 whitespace-nowrap">
+                            ${formatTanggalIndo(p.tanggal)}
+                        </td>
+                        <td class="px-5 py-4 whitespace-nowrap">
+                            ${badge}
+                        </td>
+                        <td class="px-5 py-4 text-right whitespace-nowrap space-x-1">
+                            ${p.status === 'Menunggu' ? `
+                                <button onclick="approveSurat('${p.id}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition-colors" title="Setujui & Terbitkan Nomor">
+                                    <i class="fa-solid fa-signature"></i> Setujui (Kades)
+                                </button>
+                                <button onclick="openTolakModal('${p.id}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition-colors" title="Tolak Pengajuan">
+                                    <i class="fa-solid fa-ban"></i> Tolak
+                                </button>
+                            ` : ''}
+                            ${p.status === 'Disetujui' ? `
+                                <button onclick="previewCetakSurat('${p.id}')" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition-colors" title="Pratinjau & Cetak A4">
+                                    <i class="fa-solid fa-print"></i> Cetak Surat
+                                </button>
+                            ` : ''}
+                            <button onclick="deleteSurat('${p.id}')" class="inline-flex items-center px-2 py-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors" title="Hapus Data">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function approveSurat(id) {
+            const p = db.pengajuan.find(item => item.id === id);
+            if (!p) return;
+            const fmt = db.formats.find(f => f.id === p.jenisId);
+            const kode = fmt ? fmt.kode : '470';
+            db.counter += 1;
+            const urut = String(db.counter).padStart(3, '0');
+            const now = new Date();
+            const blnRomawi = getRomawiBulan(now.getMonth());
+            const thn = now.getFullYear();
+
+            p.status = 'Disetujui';
+            p.nomorSurat = `${kode} / ${urut} / PEM-AD / ${blnRomawi} / ${thn}`;
+            p.kodeVerifikasi = generateRandomCode();
+            p.alasanTolak = '';
+
+            saveDB();
+            renderDashboard();
+            renderDaftarSurat();
+            showToast(`Disetujui! Nomor Surat: ${p.nomorSurat}`);
+        }
+
+        function openTolakModal(id) {
+            document.getElementById('tolak-id').value = id;
+            document.getElementById('tolak-alasan').value = '';
+            document.getElementById('modal-tolak').classList.remove('hidden');
+        }
+
+        function confirmTolak() {
+            const id = document.getElementById('tolak-id').value;
+            const alasan = document.getElementById('tolak-alasan').value.trim();
+            if (!alasan) {
+                showToast('Harap isi alasan penolakan!', 'error');
+                return;
+            }
+            const p = db.pengajuan.find(item => item.id === id);
+            if (p) {
+                p.status = 'Ditolak';
+                p.alasanTolak = alasan;
+                saveDB();
+                renderDashboard();
+                renderDaftarSurat();
+                closeModal('modal-tolak');
+                showToast('Pengajuan surat telah ditolak.', 'info');
+            }
+        }
+
+        function deleteSurat(id) {
+            if (!confirm('Hapus data pengajuan surat ini secara permanen?')) return;
+            db.pengajuan = db.pengajuan.filter(p => p.id !== id);
+            saveDB();
+            renderDashboard();
+            renderDaftarSurat();
+            showToast('Data pengajuan berhasil dihapus.', 'info');
+        }
+
+        // ============================================================
+        // 6. CETAK SURAT OTOMATIS A4 & QR CODE
+        // ============================================================
+        function previewCetakSurat(id) {
+            const p = db.pengajuan.find(item => item.id === id);
+            if (!p) return;
+            const fmt = db.formats.find(f => f.id === p.jenisId) || { nama: 'SURAT KETERANGAN', template: 'Menerangkan keperluan: {keperluan}' };
+            const pj = db.pejabat.find(j => j.id === p.pejabatId) || defaultPejabat[0];
+
+            let isiTemplate = fmt.template
+                .replaceAll('{nama}', `<strong>${p.nama}</strong>`)
+                .replaceAll('{nik}', `<strong>${p.nik}</strong>`)
+                .replaceAll('{alamat}', p.alamat)
+                .replaceAll('{dusun}', p.dusun)
+                .replaceAll('{keperluan}', `<strong>${p.keperluan}</strong>`);
+
+            const judulSurat = fmt.nama.replace(/\s*\(.*?\)\s*/g, '').toUpperCase();
+
+            const html = `
+                <!-- Kop Surat Resmi -->
+                <div style="border-bottom: 3px double #000; padding-bottom: 10px; margin-bottom: 20px; display: flex; align-items: center; gap: 16px;">
+                    <div style="width: 72px; height: 72px; border: 2px solid #065f46; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: #ecfdf5;">
+                        <i class="fa-solid fa-landmark" style="font-size: 32px; color: #065f46;"></i>
+                    </div>
+                    <div style="text-align: center; flex: 1;">
+                        <p style="margin: 0; font-size: 13pt; font-weight: bold; letter-spacing: 0.5px;">PEMERINTAH KABUPATEN BANGKA</p>
+                        <p style="margin: 0; font-size: 13pt; font-weight: bold; letter-spacing: 0.5px;">KECAMATAN MENDO BARAT</p>
+                        <p style="margin: 2px 0; font-size: 16pt; font-weight: bold; letter-spacing: 1px;">KANTOR KEPALA DESA AIR DUREN</p>
+                        <p style="margin: 0; font-size: 9.5pt;">Alamat: Jl. Raya Air Duren, Kec. Mendo Barat, Kab. Bangka, Kep. Bangka Belitung Kode Pos 33173</p>
+                    </div>
+                </div>
+
+                <!-- Judul & Nomor -->
+                <div style="text-align: center; margin-bottom: 22px;">
+                    <h2 style="margin: 0; font-size: 13.5pt; font-weight: bold; text-decoration: underline; letter-spacing: 0.5px;">${judulSurat}</h2>
+                    <p style="margin: 4px 0 0 0; font-size: 11pt;">Nomor: ${p.nomorSurat}</p>
+                </div>
+
+                <!-- Pembuka -->
+                <p style="text-align: justify; font-size: 11.5pt; line-height: 1.6; text-indent: 35px; margin-bottom: 14px;">
+                    Yang bertanda tangan di bawah ini <strong>${pj.jabatan}</strong> Kecamatan Mendo Barat Kabupaten Bangka Provinsi Kepulauan Bangka Belitung, dengan ini menerangkan dengan sebenarnya bahwa:
+                </p>
+
+                <!-- Tabel Identitas Pemohon -->
+                <table style="width: 100%; font-size: 11.5pt; line-height: 1.65; margin: 0 0 16px 24px;">
+                    <tr><td style="width: 185px;">Nama Lengkap</td><td style="width: 15px;">:</td><td><strong>${p.nama.toUpperCase()}</strong></td></tr>
+                    <tr><td>NIK</td><td>:</td><td>${p.nik}</td></tr>
+                    <tr><td>Tempat / Tanggal Lahir</td><td>:</td><td>${p.tempatLahir}, ${formatTanggalIndo(p.tglLahir)}</td></tr>
+                    <tr><td>Jenis Kelamin</td><td>:</td><td>${p.jk}</td></tr>
+                    <tr><td>Agama</td><td>:</td><td>${p.agama}</td></tr>
+                    <tr><td>Status Perkawinan</td><td>:</td><td>${p.statusKawin}</td></tr>
+                    <tr><td>Pekerjaan</td><td>:</td><td>${p.pekerjaan}</td></tr>
+                    <tr><td>Dusun / RT / RW</td><td>:</td><td>${p.dusun}</td></tr>
+                    <tr><td style="vertical-align: top;">Alamat</td><td style="vertical-align: top;">:</td><td>${p.alamat}, Desa Air Duren</td></tr>
+                </table>
+
+                <!-- Isi Pernyataan Dinamis -->
+                <p style="text-align: justify; font-size: 11.5pt; line-height: 1.65; text-indent: 35px; margin-bottom: 14px;">
+                    ${isiTemplate}
+                </p>
+
+                <!-- Penutup -->
+                <p style="text-align: justify; font-size: 11.5pt; line-height: 1.65; text-indent: 35px; margin-bottom: 28px;">
+                    Demikian surat keterangan ini dibuat dengan sebenarnya untuk dapat dipergunakan sebagaimana mestinya.
+                </p>
+
+                <!-- Tanda Tangan & QR Code Verifikasi -->
+                <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-top: 24px;">
+                    <!-- Blok QR Code di Kiri Bawah -->
+                    <div style="text-align: center; border: 1px dashed #64748b; padding: 10px; border-radius: 6px; width: 170px;">
+                        <div id="qrcode-canvas" style="display: flex; justify-content: center; margin-bottom: 6px;"></div>
+                        <p style="margin: 0; font-size: 8.5pt; font-family: monospace; font-weight: bold;">${p.kodeVerifikasi}</p>
+                        <p style="margin: 2px 0 0 0; font-size: 7.5pt; color: #334155; font-family: sans-serif;">Scan untuk verifikasi keaslian dokumen</p>
+                    </div>
+
+                    <!-- Blok Tanda Tangan Pejabat di Kanan -->
+                    <div style="text-align: center; width: 250px; font-size: 11.5pt;">
+                        <p style="margin: 0 0 4px 0;">Air Duren, ${formatTanggalIndo(p.tanggal)}</p>
+                        <p style="margin: 0 0 64px 0; font-weight: bold;">${pj.jabatan}</p>
+                        <p style="margin: 0; font-weight: bold; text-decoration: underline;">${pj.nama}</p>
+                        <p style="margin: 2px 0 0 0; font-size: 9.5pt;">${pj.nip}</p>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('surat-content').innerHTML = html;
+            document.getElementById('modal-cetak').classList.remove('hidden');
+
+            // Generate QR Code asli menggunakan QRCode.js
+            const qrContainer = document.getElementById('qrcode-canvas');
+            qrContainer.innerHTML = '';
+            new QRCode(qrContainer, {
+                text: `SAH|DESA AIR DUREN|${p.kodeVerifikasi}|${p.nomorSurat}|${p.nama}`,
+                width: 84,
+                height: 84,
+                colorDark: '#064e3b',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.M
+            });
+        }
+
+        // ============================================================
+        // 7. VERIFIKASI KEASLIAN QR CODE
+        // ============================================================
+        function handleVerifikasi(e) {
+            e.preventDefault();
+            const q = document.getElementById('input-verifikasi').value.trim().toLowerCase();
+            const hasilEl = document.getElementById('hasil-verifikasi');
+
+            const found = db.pengajuan.find(p =>
+                p.status === 'Disetujui' && (
+                    p.kodeVerifikasi.toLowerCase() === q ||
+                    p.nomorSurat.toLowerCase() === q
+                )
+            );
+
+            hasilEl.classList.remove('hidden');
+            if (found) {
+                const fmt = db.formats.find(f => f.id === found.jenisId);
+                const pj = db.pejabat.find(j => j.id === found.pejabatId);
+                hasilEl.innerHTML = `
+                    <div class="bg-emerald-50 border-2 border-emerald-500 rounded-2xl p-6 shadow-sm fade-in">
+                        <div class="flex items-center gap-3 mb-4">
+                            <div class="w-12 h-12 rounded-full bg-emerald-600 text-white flex items-center justify-center text-2xl">
+                                <i class="fa-solid fa-check"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-extrabold text-emerald-900 text-lg">DOKUMEN SAH & TERDAFTAR</h4>
+                                <p class="text-xs text-emerald-700">Diterbitkan secara resmi oleh Pemerintah Desa Air Duren.</p>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-xl p-4 border border-emerald-200 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                            <div><span class="text-xs text-slate-500 block">Nomor Surat</span><strong class="font-mono text-emerald-800">${found.nomorSurat}</strong></div>
+                            <div><span class="text-xs text-slate-500 block">Kode Verifikasi</span><strong class="font-mono text-slate-800">${found.kodeVerifikasi}</strong></div>
+                            <div><span class="text-xs text-slate-500 block">Nama Pemohon</span><strong class="text-slate-800">${found.nama}</strong></div>
+                            <div><span class="text-xs text-slate-500 block">Jenis Surat</span><strong class="text-slate-800">${fmt ? fmt.nama : '-'}</strong></div>
+                            <div><span class="text-xs text-slate-500 block">Pejabat Penandatangan</span><strong class="text-slate-800">${pj ? pj.nama : '-'}</strong></div>
+                            <div><span class="text-xs text-slate-500 block">Tanggal Penerbitan</span><strong class="text-slate-800">${formatTanggalIndo(found.tanggal)}</strong></div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                hasilEl.innerHTML = `
+                    <div class="bg-rose-50 border-2 border-rose-400 rounded-2xl p-6 shadow-sm text-center fade-in">
+                        <div class="w-12 h-12 rounded-full bg-rose-500 text-white flex items-center justify-center text-2xl mx-auto mb-3">
+                            <i class="fa-solid fa-xmark"></i>
+                        </div>
+                        <h4 class="font-bold text-rose-900 text-lg">DOKUMEN TIDAK DITEMUKAN</h4>
+                        <p class="text-xs text-rose-700 mt-1">Nomor surat atau kode verifikasi tidak cocok dengan arsip digital resmi Desa Air Duren.</p>
+                    </div>
+                `;
+            }
+        }
+
+        // ============================================================
+        // 8. DATA MASTER (PEJABAT & FORMAT SURAT)
+        // ============================================================
+        function renderMasterData() {
+            const pjBody = document.getElementById('tabel-pejabat-body');
+            pjBody.innerHTML = db.pejabat.map(p => `
+                <tr class="hover:bg-slate-50">
+                    <td class="px-6 py-3 font-semibold text-slate-800">${p.nama}</td>
+                    <td class="px-6 py-3 text-slate-600">${p.jabatan}</td>
+                    <td class="px-6 py-3 text-xs font-mono text-slate-500">${p.nip}</td>
+                    <td class="px-6 py-3 text-right space-x-1">
+                        <button onclick="openModalPejabat('${p.id}')" class="text-amber-600 hover:bg-amber-50 p-1.5 rounded-lg"><i class="fa-solid fa-pen"></i></button>
+                        <button onclick="deletePejabat('${p.id}')" class="text-rose-600 hover:bg-rose-50 p-1.5 rounded-lg"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+
+            const fmtBody = document.getElementById('tabel-format-body');
+            fmtBody.innerHTML = db.formats.map(f => `
+                <tr class="hover:bg-slate-50">
+                    <td class="px-6 py-3 font-mono font-bold text-emerald-800">${f.kode}</td>
+                    <td class="px-6 py-3 font-semibold text-slate-800">${f.nama}</td>
+                    <td class="px-6 py-3 text-xs text-slate-500 max-w-md truncate">${f.template}</td>
+                    <td class="px-6 py-3 text-right space-x-1 whitespace-nowrap">
+                        <button onclick="openModalFormat('${f.id}')" class="text-amber-600 hover:bg-amber-50 p-1.5 rounded-lg"><i class="fa-solid fa-pen"></i></button>
+                        <button onclick="deleteFormat('${f.id}')" class="text-rose-600 hover:bg-rose-50 p-1.5 rounded-lg"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function openModalPejabat(id = '') {
+            document.getElementById('pejabat-id').value = id;
+            if (id) {
+                const p = db.pejabat.find(x => x.id === id);
+                document.getElementById('modal-pejabat-title').textContent = 'Edit Pejabat';
+                document.getElementById('pejabat-nama').value = p.nama;
+                document.getElementById('pejabat-jabatan').value = p.jabatan;
+                document.getElementById('pejabat-nip').value = p.nip;
+            } else {
+                document.getElementById('modal-pejabat-title').textContent = 'Tambah Pejabat';
+                document.getElementById('pejabat-nama').value = '';
+                document.getElementById('pejabat-jabatan').value = '';
+                document.getElementById('pejabat-nip').value = '';
+            }
+            document.getElementById('modal-pejabat').classList.remove('hidden');
+        }
+
+        function savePejabat(e) {
+            e.preventDefault();
+            const id = document.getElementById('pejabat-id').value;
+            const obj = {
+                id: id || 'pj-' + Date.now(),
+                nama: document.getElementById('pejabat-nama').value.trim(),
+                jabatan: document.getElementById('pejabat-jabatan').value.trim(),
+                nip: document.getElementById('pejabat-nip').value.trim()
+            };
+            if (id) {
+                const idx = db.pejabat.findIndex(x => x.id === id);
+                db.pejabat[idx] = obj;
+            } else {
+                db.pejabat.push(obj);
+            }
+            saveDB();
+            renderMasterData();
+            closeModal('modal-pejabat');
+            showToast('Data pejabat berhasil disimpan.');
+        }
+
+        function deletePejabat(id) {
+            if (db.pejabat.length <= 1) return showToast('Minimal harus ada 1 pejabat penandatangan!', 'error');
+            if (!confirm('Hapus data pejabat ini?')) return;
+            db.pejabat = db.pejabat.filter(x => x.id !== id);
+            saveDB();
+            renderMasterData();
+            showToast('Pejabat dihapus.', 'info');
+        }
+
+        function openModalFormat(id = '') {
+            document.getElementById('format-id').value = id;
+            if (id) {
+                const f = db.formats.find(x => x.id === id);
+                document.getElementById('modal-format-title').textContent = 'Edit Format Surat';
+                document.getElementById('format-kode').value = f.kode;
+                document.getElementById('format-nama').value = f.nama;
+                document.getElementById('format-template').value = f.template;
+            } else {
+                document.getElementById('modal-format-title').textContent = 'Tambah Format Surat';
+                document.getElementById('format-kode').value = '';
+                document.getElementById('format-nama').value = '';
+                document.getElementById('format-template').value = '';
+            }
+            document.getElementById('modal-format').classList.remove('hidden');
+        }
+
+        function saveFormat(e) {
+            e.preventDefault();
+            const id = document.getElementById('format-id').value;
+            const obj = {
+                id: id || 'fmt-' + Date.now(),
+                kode: document.getElementById('format-kode').value.trim(),
+                nama: document.getElementById('format-nama').value.trim(),
+                template: document.getElementById('format-template').value.trim()
+            };
+            if (id) {
+                const idx = db.formats.findIndex(x => x.id === id);
+                db.formats[idx] = obj;
+            } else {
+                db.formats.push(obj);
+            }
+            saveDB();
+            renderMasterData();
+            closeModal('modal-format');
+            showToast('Format surat berhasil disimpan.');
+        }
+
+        function deleteFormat(id) {
+            if (db.formats.length <= 1) return showToast('Minimal harus ada 1 format surat!', 'error');
+            if (!confirm('Hapus format surat ini?')) return;
+            db.formats = db.formats.filter(x => x.id !== id);
+            saveDB();
+            renderMasterData();
+            showToast('Format surat dihapus.', 'info');
+        }
+
+        // ============================================================
+        // 9. EKSPOR CSV, BACKUP JSON & RESTORE JSON
+        // ============================================================
+        function exportCSV() {
+            const headers = ['ID', 'Tanggal', 'NIK', 'Nama Pemohon', 'Jenis Surat', 'Status', 'Nomor Surat', 'Kode Verifikasi', 'Keperluan'];
+            const rows = db.pengajuan.map(p => {
+                const fmt = db.formats.find(f => f.id === p.jenisId);
+                return [
+                    p.id, p.tanggal, `'${p.nik}`, `"${p.nama}"`,
+                    `"${fmt ? fmt.nama : ''}"`, p.status,
+                    `"${p.nomorSurat}"`, p.kodeVerifikasi, `"${p.keperluan.replace(/"/g, '""')}"`
+                ].join(',');
+            });
+            const csv = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows].join('\n');
+            const link = document.createElement('a');
+            link.setAttribute('href', encodeURI(csv));
+            link.setAttribute('download', `rekap_surat_desa_air_duren_${new Date().toISOString().split('T')[0]}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('File CSV rekap surat berhasil diunduh.');
+        }
+
+        function backupJSON() {
+            const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(db, null, 2));
+            const link = document.createElement('a');
+            link.setAttribute('href', dataStr);
+            link.setAttribute('download', `backup_desa_air_duren_${new Date().toISOString().split('T')[0]}.json`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('Cadangan data (JSON) berhasil diunduh.');
+        }
+
+        function restoreJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (parsed.pengajuan && parsed.pejabat && parsed.formats) {
+                        db = parsed;
+                        saveDB();
+                        renderDashboard();
+                        showToast('Data berhasil dipulihkan dari file backup!');
+                    } else {
+                        showToast('Format file backup JSON tidak valid.', 'error');
+                    }
+                } catch (err) {
+                    showToast('Gagal membaca file JSON.', 'error');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        // ============================================================
+        // 10. BOOTSTRAP APLIKASI
+        // ============================================================
+        window.onload = function() {
+            loadDB();
+            document.getElementById('current-date-label').textContent = formatTanggalIndo(new Date().toISOString().split('T')[0]);
+            populateDropdowns();
+            renderDashboard();
+        };
+    </script>
+</body>
+</html>
